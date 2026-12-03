@@ -170,6 +170,106 @@ def test_calculate_readiness_score(sample_issue):
     assert score < 50
 
 
+
+def test_calculate_readiness_score_timezone_edge():
+    """Test calculate_readiness_score handles both naive and aware datetimes."""
+    # Create issue with naive datetime (common pattern: datetime.utcnow())
+    issue_naive = TrackingIssue(
+        number=1,
+        title='Test',
+        body='',
+        html_url='https://github.com/rust-lang/rust/1',
+        state='open',
+        comments=0,
+        labels=[],
+        author_login='test',
+        author_avatar_url='https://example.com/avatar.png',
+        created_at=datetime(2023, 6, 15),  # naive datetime
+        updated_at=datetime(2023, 6, 15),
+        fetched_at=datetime.utcnow(),
+    )
+    
+    # Create issue with timezone-aware UTC datetime
+    issue_aware = TrackingIssue(
+        number=2,
+        title='Test',
+        body='',
+        html_url='https://github.com/rust-lang/rust/2',
+        state='open',
+        comments=0,
+        labels=[],
+        author_login='test',
+        author_avatar_url='https://example.com/avatar.png',
+        created_at=datetime(2023, 6, 15, tzinfo=timezone.utc),  # aware datetime
+        updated_at=datetime(2023, 6, 15),
+        fetched_at=datetime.utcnow(),
+    )
+    
+    checklist_items = [ChecklistItem(issue_id=1, text='Item 1', completed=True)]
+
+    # Both should work without TypeError
+    score_naive = calculate_readiness_score(
+        issue=issue_naive,
+        checklist_items=checklist_items,
+        linked_issues=[],
+        unresolved_questions=[],
+        blockers=[],
+    )
+    assert score_naive >= 0  # Should be a valid score
+
+    score_aware = calculate_readiness_score(
+        issue=issue_aware,
+        checklist_items=checklist_items,
+        linked_issues=[],
+        unresolved_questions=[],
+        blockers=[],
+    )
+    assert score_aware >= 0  # Should be a valid score
+
+    # Both should produce the same score when the date is the same
+    assert score_naive == score_aware
+    # Both should work without TypeError
+    score_naive = calculate_readiness_score(
+        issue=issue_naive,
+        checklist_items=checklist_items,
+        linked_issues=[],
+        unresolved_questions=[],
+        blockers=[],
+    )
+    assert score_naive >= 0  # Should be a valid score
+
+    score_aware = calculate_readiness_score(
+        issue=issue_aware,
+        checklist_items=checklist_items,
+        linked_issues=[],
+        unresolved_questions=[],
+        blockers=[],
+    )
+    assert score_aware >= 0  # Should be a valid score
+
+    # Both should produce the same score when the date is the same
+    assert score_naive == score_aware
+    score_naive = calculate_readiness_score(
+        issue=issue_naive,
+        checklist_items=checklist_items,
+        linked_issues=[],
+        unresolved_questions=[],
+        blockers=[],
+    )
+    assert score_naive >= 0  # Should be a valid score
+    
+    score_aware = calculate_readiness_score(
+        issue=issue_aware,
+        checklist_items=checklist_items,
+        linked_issues=[],
+        unresolved_questions=[],
+        blockers=[],
+    )
+    assert score_aware >= 0  # Should be a valid score
+    
+    # Both should produce the same score when the date is the same
+    assert score_naive == score_aware
+
 def test_generate_progress_summary(sample_issue):
     """Test progress summary generation."""
     checklist_items = [

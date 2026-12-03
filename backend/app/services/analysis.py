@@ -250,7 +250,8 @@ def calculate_readiness_score(
         score += 3
 
     # Points for issue age (older issues more likely to be worked on)
-    age_days = (datetime.now(timezone.utc) - issue.created_at).days
+    created_at_norm = issue.created_at if issue.created_at.tzinfo else issue.created_at.replace(tzinfo=timezone.utc)
+    age_days = (datetime.now(timezone.utc) - created_at_norm).days
     if age_days > 1000:
         score += 5
     elif age_days > 500:
