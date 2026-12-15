@@ -358,3 +358,17 @@ This feature is stable since 1.73.0 for unsigned integers.
     assert result.checklist_completed == 5
     assert result.checklist_total == 5
     assert result.readiness_score >= 60  # Good score with all checklist items done
+
+def test_parse_checklist_empty_body():
+    """Test parse_checklist returns empty list for empty body."""
+    from app.services.analysis import parse_checklist
+    items = parse_checklist("")
+    assert items == []
+
+
+def test_parse_checklist_no_checklist_lines():
+    """Test parse_checklist returns empty list for body without checklist."""
+    from app.services.analysis import parse_checklist
+    body = "Just some random text without any checklist items."
+    items = parse_checklist(body)
+    assert items == []
