@@ -170,12 +170,12 @@ def categorize_question(question: str) -> str:
 
 def detect_blockers(body: str, linked_issues: List[int]) -> List[str]:
     """Detect blocking dependencies from issue body.
-
+    
     Two kinds of dependencies are reported:
 
     1. Explicit blocker sentences: for each blocker keyword, the surrounding
        context is quoted once so the analyst sees the human phrasing.
-    2. Concrete ``Blocked by #NNNN`` entries: a linked issue/PR number that
+    2. Concrete ``Blocked by #NNN`` entries: a linked issue/PR number that
        co-occurs with a blocker keyword in the same sentence. These turn vague
        prose such as "blocked by #12345" into a machine-readable dependency on
        a specific feature, satisfying the "between features" requirement.
@@ -185,6 +185,7 @@ def detect_blockers(body: str, linked_issues: List[int]) -> List[str]:
 
     # (1) Explicit blocker sentences with surrounding context.
     seen_keywords = set()
+    blocked_issue_numbers: set[int] = set()
     for keyword in BLOCKER_KEYWORDS:
         if keyword in body_lower and keyword not in seen_keywords:
             seen_keywords.add(keyword)
@@ -206,14 +207,16 @@ def detect_blockers(body: str, linked_issues: List[int]) -> List[str]:
             n = int(num_match.group(1))
             if n not in blocked_by:
                 blocked_by.append(n)
+                blocked_issue_numbers.add(n)
                 blockers.append(f"Blocked by #{n}")
 
-    # Add linked issues as potential dependencies
+    # Add linked issues as potential dependencies.
+    # Skip issue numbers already captured as explicit blockers to avoid double-counting.
     for issue_num in linked_issues:
-        blockers.append(f"References rust-lang/rust#{issue_num}")
+        if issue_num not in blocked_issue_numbers:
+            blockers.append(f"References rust-lang/rust#{issue_num}")
 
     return blockers[:15]  # Limit
-
 
 def calculate_readiness_score(
     issue: TrackingIssue,
