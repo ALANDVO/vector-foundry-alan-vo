@@ -131,7 +131,7 @@
     {
       "id": "feature-analysis-engine",
       "title": "Feature stabilization analysis engine (core domain)",
-      "status": "planned",
+      "status": "done",
       "acceptance": [
         "Parses tracking issue checklists and progress",
         "Calculates stabilization readiness score (0-100)",
