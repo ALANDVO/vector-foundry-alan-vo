@@ -3,7 +3,7 @@
 
 import re
 from dataclasses import dataclass
-from typing import List, Dict, Optional, Tuple
+from typing import List, Dict, Optional, Tuple, Any
 from datetime import datetime, timezone
 
 from app.models.issue import TrackingIssue, ChecklistItem, IssueAnalysis
@@ -408,3 +408,56 @@ async def update_issue_analysis(db, issue: TrackingIssue) -> IssueAnalysis:
     await db.refresh(analysis)
 
     return analysis
+
+def compare_issues(
+    issue1: TrackingIssue,
+    issue2: TrackingIssue,
+) -> Dict[str, Any]:
+    """Compare analysis of two tracking issues.
+
+    Returns a dict with comparative metrics including readiness
+    score difference, blocking dependency overlap, and question
+    categorization overlap.
+    """
+    analysis1 = analyze_issue(issue1)
+    analysis2 = analyze_issue(issue2)
+
+    # Readiness score difference
+    score_diff = analysis1.readiness_score - analysis2.readiness_score
+
+    # Blocking dependency overlap
+    blockers1 = set(analysis1.blocking_dependencies)
+    blockers2 = set(analysis2.blocking_dependencies)
+    overlapping_blockers = blockers1 & blockers2
+    unique_to_1 = blockers1 - blockers2
+    unique_to_2 = blockers2 - blockers1
+
+    # Question categorization overlap
+    questions1 = analysis1.unresolved_questions
+    questions2 = analysis2.unresolved_questions
+    categories1 = {categorize_question(q["question"]) for q in questions1}
+    categories2 = {categorize_question(q["question"]) for q in questions2}
+    overlapping_categories = categories1 & categories2
+    unique_categories_1 = categories1 - categories2
+    unique_categories_2 = categories2 - categories1
+
+    # Checklist progress comparison
+    progress1 = analysis1.progress_summary
+    progress2 = analysis2.progress_summary
+
+    return {
+        "issue1_number": issue1.number,
+        "issue2_number": issue2.number,
+        "readiness_score_diff": score_diff,
+        "issue1_readiness": analysis1.readiness_score,
+        "issue2_readiness": analysis2.readiness_score,
+        "overlapping_blockers": list(overlapping_blockers),
+        "unique_blockers_issue1": list(unique_to_1),
+        "unique_blockers_issue2": list(unique_to_2),
+        "overlapping_question_categories": list(overlapping_categories),
+        "unique_categories_issue1": list(unique_categories_1),
+        "unique_categories_issue2": list(unique_categories_2),
+        "readiness_higher_for": "issue1" if analysis1.readiness_score > analysis2.readiness_score
+        else "issue2" if analysis2.readiness_score > analysis1.readiness_score
+        else "equal",
+    }

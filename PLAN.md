@@ -74,7 +74,7 @@ Tests: `backend/tests/test_issues.py`
 
 ### feature-analysis-engine — Feature stabilization analysis engine (core domain)
 
-Status: planned
+Status: done
 
 Acceptance:
 - Parses tracking issue checklists and progress

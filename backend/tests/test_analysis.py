@@ -372,3 +372,53 @@ def test_parse_checklist_no_checklist_lines():
     body = "Just some random text without any checklist items."
     items = parse_checklist(body)
     assert items == []
+
+
+def test_compare_issues_basic(sample_issue):
+    """Test compare_issues returns comparative metrics for two issues."""
+    from app.services.analysis import compare_issues
+
+    result = compare_issues(sample_issue, sample_issue)
+    assert result["issue1_number"] == result["issue2_number"]
+    assert result["readiness_higher_for"] == "equal"
+    assert result["readiness_score_diff"] == 0
+
+
+def test_compare_issues_different_readiness():
+    """Test compare_issues distinguishes issues with different readiness."""
+    from app.services.analysis import analyze_issue, compare_issues
+    from app.models.issue import TrackingIssue
+
+    # Create two issues with different bodies to get different scores
+    issue1 = TrackingIssue(
+        number=1001,
+        title="Issue 1",
+        body="\n- [ ] Add feature A\n- [ ] Add feature B\n",
+        html_url="https://github.com/rust-lang/rust/issues/1001",
+        state="open",
+        comments=0,
+        labels=[],
+        author_login="test",
+        author_avatar_url="https://avatars.test",
+        created_at=datetime.now(timezone.utc),
+        updated_at=datetime.now(timezone.utc),
+        fetched_at=datetime.now(timezone.utc),
+    )
+    issue2 = TrackingIssue(
+        number=1002,
+        title="Issue 2",
+        body="\n- [x] Add feature A\n- [x] Add feature B\n",
+        html_url="https://github.com/rust-lang/rust/issues/1002",
+        state="open",
+        comments=0,
+        labels=[],
+        author_login="test",
+        author_avatar_url="https://avatars.test",
+        created_at=datetime.now(timezone.utc),
+        updated_at=datetime.now(timezone.utc),
+        fetched_at=datetime.now(timezone.utc),
+    )
+
+    result = compare_issues(issue1, issue2)
+    assert result["readiness_higher_for"] == "issue2"  # issue2 has all items done
+    assert result["readiness_score_diff"] != 0
